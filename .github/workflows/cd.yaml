@@ -109,9 +109,13 @@ jobs:
         run: echo "### dev ← \`${{ steps.image.outputs.ref }}\` (${BRANCH} @ ${SHA:0:7})" >> "$GITHUB_STEP_SUMMARY"
 
   prod:
+    # Prod runs only once the IaC has applied prod (cluster, registry, WIF) and the repository
+    # variable PROD_ENABLED is true; until then a merge to main deploys to dev only.
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref_name == 'main') ||
-      github.event.workflow_run.head_branch == 'main'
+      vars.PROD_ENABLED == 'true' && (
+        (github.event_name == 'workflow_dispatch' && github.ref_name == 'main') ||
+        github.event.workflow_run.head_branch == 'main'
+      )
     needs: dev
     runs-on: ubuntu-latest
     environment: prod # waits for the Required reviewers
