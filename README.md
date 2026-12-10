@@ -1,7 +1,7 @@
 # optin-backend
 
 Receivables opt-in service, built as a training project in **hexagonal architecture**
-(Ports & Adapters) for a fintech domain. A merchant (CNPJ) grants a financial institution
+(Ports & Adapters) for a fintech domain. A merchant (CPF or CNPJ) grants a financial institution
 (the grantee) an **opt-in** to view its receivables schedule; the opt-in has a validity date and
 can be revoked (opt-out).
 
@@ -18,7 +18,7 @@ merge to `develop`. Prod is defined but not yet applied.
 - `validUntil` must be after today when granting.
 - A revoked opt-in can't be revoked again or reactivated.
 - An opt-in is effective on date D only if it is ACTIVE and D ≤ `validUntil`.
-- Only merchants on the merchant list can grant opt-ins; CNPJs are validated (format and check digits).
+- Only merchants on the merchant list can grant opt-ins. Grantees must be a valid CNPJ (R11) and merchants a valid CPF or CNPJ (R12): format and check digits, alphanumeric CNPJ included.
 
 ## Architecture
 
@@ -44,7 +44,7 @@ All endpoints use HTTP Basic auth except `/actuator/health`.
 
 | Method | Path | Purpose |
 |---|---|---|
-| `PUT` | `/merchants/{cnpj}` | Create a merchant, always ACTIVE (idempotent) |
+| `PUT` | `/merchants/{document}` | Create a merchant, always ACTIVE (idempotent) |
 | `POST` | `/opt-ins` | Grant an opt-in |
 | `GET` | `/merchants/{cnpj}/opt-ins` | Opt-ins granted by a merchant |
 | `GET` | `/grantees/{cnpj}/opt-ins` | Opt-ins received by a grantee |
