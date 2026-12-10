@@ -88,17 +88,34 @@ jobs:
         run: |
           # Tunnel from the runner to the service: no extra pod or public image needed, so the
           # private cluster needs no internet access (no Cloud NAT).
+          # The deployer needs pods/portforward in the namespace (IaC: stacks/platform, app-deployer).
           kubectl -n "$NAMESPACE" port-forward "svc/${APP}" 18080:80 >/tmp/port-forward.log 2>&1 &
-          trap 'kill %1' EXIT
+          PF_PID=$!
+          trap 'kill "$PF_PID" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 20); do
+            grep -q '^Forwarding from' /tmp/port-forward.log && break
+            kill -0 "$PF_PID" 2>/dev/null || break
+            sleep 1
+          done
+          if ! kill -0 "$PF_PID" 2>/dev/null; then
+            echo "::error::kubectl port-forward exited before the tunnel was up"
+            cat /tmp/port-forward.log
+            exit 1
+          fi
           curl -fsS --retry 10 --retry-delay 3 --retry-all-errors \
-            "http://127.0.0.1:18080/actuator/health/readiness"
+            "http://127.0.0.1:18080/actuator/health/readiness" \
+            || { echo "--- port-forward log"; cat /tmp/port-forward.log; exit 1; }
       - name: summary
         run: echo "### dev ← \`${{ steps.image.outputs.ref }}\` (${BRANCH} @ ${SHA:0:7})" >> "$GITHUB_STEP_SUMMARY"
 
   prod:
+    # Prod runs only once the IaC has applied prod (cluster, registry, WIF) and the repository
+    # variable PROD_ENABLED is true; until then a merge to main deploys to dev only.
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref_name == 'main') ||
-      github.event.workflow_run.head_branch == 'main'
+      vars.PROD_ENABLED == 'true' && (
+        (github.event_name == 'workflow_dispatch' && github.ref_name == 'main') ||
+        github.event.workflow_run.head_branch == 'main'
+      )
     needs: dev
     runs-on: ubuntu-latest
     environment: prod # waits for the Required reviewers
