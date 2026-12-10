@@ -44,7 +44,7 @@ All endpoints use HTTP Basic auth except `/actuator/health`.
 
 | Method | Path | Purpose |
 |---|---|---|
-| `PUT` | `/merchants/{cnpj}` | Put a merchant on the merchant list (idempotent) |
+| `PUT` | `/merchants/{cnpj}` | Create a merchant, always ACTIVE (idempotent) |
 | `POST` | `/opt-ins` | Grant an opt-in |
 | `GET` | `/merchants/{cnpj}/opt-ins` | Opt-ins granted by a merchant |
 | `GET` | `/grantees/{cnpj}/opt-ins` | Opt-ins received by a grantee |
