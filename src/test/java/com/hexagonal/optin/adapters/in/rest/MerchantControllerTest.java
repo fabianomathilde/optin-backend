@@ -38,10 +38,10 @@ class MerchantControllerTest {
 
     @Test
     void invalidDocumentReturns422() throws Exception {
-        doThrow(new InvalidDocumentException("123")).when(registerMerchant).register("123");
+        doThrow(InvalidDocumentException.merchant("123")).when(registerMerchant).register("123");
 
         mockMvc.perform(put("/merchants/{merchant}", "123").with(csrf()))
                 .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.message").value("Document 123 is not a valid CNPJ (14 digits)"));
+                .andExpect(jsonPath("$.message").value("Document 123 is not a valid CPF or CNPJ for the merchant (R12)"));
     }
 }
