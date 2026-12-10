@@ -53,4 +53,19 @@ class MerchantServiceTest {
 
         assertThat(merchants.isActive("123")).isFalse();
     }
+
+    @Test
+    void cpfMerchantCanBeRegistered() {                                        // R12
+        service.register("52998224725");
+
+        assertThat(merchants.isActive("52998224725")).isTrue();
+    }
+
+    @Test
+    void cnpjWithWrongCheckDigitIsRejected() {                                 // R12
+        assertThatThrownBy(() -> service.register("11222333000182"))
+                .isInstanceOf(InvalidDocumentException.class);
+
+        assertThat(merchants.isActive("11222333000182")).isFalse();
+    }
 }

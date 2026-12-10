@@ -5,6 +5,7 @@ import com.hexagonal.optin.application.port.in.ListOptInsUseCase;
 import com.hexagonal.optin.application.port.in.RevokeOptInUseCase;
 import com.hexagonal.optin.domain.DuplicateActiveOptInException;
 import com.hexagonal.optin.domain.Frequency;
+import com.hexagonal.optin.domain.InvalidDocumentException;
 import com.hexagonal.optin.domain.InvalidValidityException;
 import com.hexagonal.optin.domain.MerchantNotActiveException;
 import com.hexagonal.optin.domain.OptIn;
@@ -184,6 +185,21 @@ class OptInControllerTest {
                                  "startDate":"2026-12-01","validUntil":"2027-12-01"}
                                 """.formatted(MERCHANT, GRANTEE)))
                 .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void granteeThatIsNotACnpjReturns422() throws Exception {                 // R11
+        when(createOptIn.create(any())).thenThrow(InvalidDocumentException.grantee("52998224725"));
+
+        mockMvc.perform(post("/opt-ins").with(csrf())
+                        .contentType("application/json")
+                        .content("""
+                                {"merchant":"%s","grantee":"52998224725","frequency":"DAILY",
+                                 "startDate":"2026-12-01","validUntil":"2027-12-01"}
+                                """.formatted(MERCHANT)))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.message")
+                        .value("Document 52998224725 is not a valid CNPJ for the grantee (R11)"));
     }
 
     private static OptIn activeOptIn(UUID id) {
