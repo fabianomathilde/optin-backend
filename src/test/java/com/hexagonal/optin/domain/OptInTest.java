@@ -1,6 +1,9 @@
 package com.hexagonal.optin.domain;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -94,5 +97,39 @@ class OptInTest {
 
         assertThat(optIn.isExpiredOn(optIn.validUntil())).isFalse();
         assertThat(optIn.isExpiredOn(optIn.validUntil().plusDays(1))).isTrue();  // R8
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"11222333000181", "12ABC34501DE35"})
+    void grantAcceptsValidCnpjGrantee(String grantee) {                       // R11
+        assertThat(OptIn.grant(MERCHANT, grantee, Frequency.DAILY, TODAY, TODAY.plusMonths(6), TODAY).grantee())
+                .isEqualTo(grantee);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"00360305000105", "0036030500010", "00.360.305/0001-04", "52998224725"})
+    void grantRejectsGranteeThatIsNotAValidCnpj(String grantee) {             // R11 (a CPF is not allowed)
+        assertThatThrownBy(() -> OptIn.grant(MERCHANT, grantee, Frequency.DAILY,
+                TODAY, TODAY.plusMonths(6), TODAY))
+                .isInstanceOf(InvalidDocumentException.class)
+                .hasMessageContaining("R11");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"52998224725", "11222333000181", "12ABC34501DE35"})
+    void grantAcceptsCpfOrCnpjMerchant(String merchant) {                     // R12
+        assertThat(OptIn.grant(merchant, GRANTEE, Frequency.DAILY, TODAY, TODAY.plusMonths(6), TODAY).merchant())
+                .isEqualTo(merchant);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"52998224726", "11222333000182", "529.982.247-25", "123"})
+    void grantRejectsMerchantThatIsNotAValidCpfOrCnpj(String merchant) {      // R12
+        assertThatThrownBy(() -> OptIn.grant(merchant, GRANTEE, Frequency.DAILY,
+                TODAY, TODAY.plusMonths(6), TODAY))
+                .isInstanceOf(InvalidDocumentException.class)
+                .hasMessageContaining("R12");
     }
 }

@@ -21,9 +21,15 @@ public record OptIn(
 
     static final int MAX_VALIDITY_YEARS = 1;
 
-    /** Creates a new ACTIVE opt-in after checking the validity rules R3, R4 and R5. */
+    /** Creates a new ACTIVE opt-in after checking the document rules R11, R12 and the validity rules R3, R4, R5, R10. */
     public static OptIn grant(String merchant, String grantee, Frequency frequency,
                               LocalDate startDate, LocalDate validUntil, LocalDate today) {
+        if (!MerchantDocument.isValid(merchant)) {
+            throw InvalidDocumentException.merchant(merchant);                       // R12
+        }
+        if (!Cnpj.isValid(grantee)) {
+            throw InvalidDocumentException.grantee(grantee);                         // R11
+        }
         Objects.requireNonNull(startDate, "startDate");
         Objects.requireNonNull(validUntil, "validUntil");
         if (startDate.isBefore(today)) {

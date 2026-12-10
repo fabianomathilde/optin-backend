@@ -6,6 +6,7 @@ import com.hexagonal.optin.application.port.in.CreateOptInCommand;
 import com.hexagonal.optin.application.port.in.RevokeOptInCommand;
 import com.hexagonal.optin.domain.DuplicateActiveOptInException;
 import com.hexagonal.optin.domain.Frequency;
+import com.hexagonal.optin.domain.InvalidDocumentException;
 import com.hexagonal.optin.domain.InvalidValidityException;
 import com.hexagonal.optin.domain.MerchantNotActiveException;
 import com.hexagonal.optin.domain.OptIn;
@@ -82,10 +83,35 @@ class OptInServiceTest {
 
     @Test
     void rejectsInactiveMerchant() {                                           // R2
-        assertThatThrownBy(() -> service.create(command("99999999000199", GRANTEE, TODAY.plusMonths(6))))
+        assertThatThrownBy(() -> service.create(command("11444777000161", GRANTEE, TODAY.plusMonths(6))))
                 .isInstanceOf(MerchantNotActiveException.class);
 
-        assertThat(repository.findByMerchant("99999999000199", Optional.empty())).isEmpty();
+        assertThat(repository.findByMerchant("11444777000161", Optional.empty())).isEmpty();
+    }
+
+    @Test
+    void granteeMustBeAValidCnpj() {                                           // R11
+        assertThatThrownBy(() -> service.create(command(MERCHANT, "00360305000105", TODAY.plusMonths(6))))
+                .isInstanceOf(InvalidDocumentException.class);
+
+        assertThat(repository.findByMerchant(MERCHANT, Optional.empty())).isEmpty();
+    }
+
+    @Test
+    void merchantMustBeAValidCpfOrCnpj() {                                     // R12
+        assertThatThrownBy(() -> service.create(command("52998224726", GRANTEE, TODAY.plusMonths(6))))
+                .isInstanceOf(InvalidDocumentException.class);
+
+        assertThat(repository.findByGrantee(GRANTEE, Optional.empty())).isEmpty();
+    }
+
+    @Test
+    void cpfMerchantCanGrantAnOptIn() {                                        // R12
+        merchants.activate("52998224725");
+
+        OptIn created = service.create(command("52998224725", GRANTEE, TODAY.plusMonths(6)));
+
+        assertThat(created.merchant()).isEqualTo("52998224725");
     }
 
     @Test

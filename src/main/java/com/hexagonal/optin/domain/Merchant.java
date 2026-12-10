@@ -5,16 +5,14 @@ import java.util.Objects;
 
 /**
  * A merchant on the merchant list (R2). Being on the list is what makes a merchant active.
- * The document is a CNPJ: 14 digits, no punctuation (format only; check digits are a later step).
+ * The document is a CPF or a CNPJ with valid check digits (R12).
  */
 public record Merchant(String document, LocalDate registeredOn) {
 
-    private static final String CNPJ_FORMAT = "\\d{14}";
-
     public Merchant {
         Objects.requireNonNull(registeredOn, "registeredOn");
-        if (document == null || !document.matches(CNPJ_FORMAT)) {
-            throw new InvalidDocumentException(document);
+        if (!MerchantDocument.isValid(document)) {
+            throw InvalidDocumentException.merchant(document);                       // R12
         }
     }
 }

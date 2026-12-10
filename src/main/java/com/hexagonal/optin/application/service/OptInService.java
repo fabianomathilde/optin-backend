@@ -41,7 +41,7 @@ public class OptInService implements CreateOptInUseCase, ListOptInsUseCase,
     public OptIn create(CreateOptInCommand command) {
         LocalDate today = LocalDate.now(clock);
         OptIn candidate = OptIn.grant(command.merchant(), command.grantee(), command.frequency(),
-                command.startDate(), command.validUntil(), today);                  // R3, R4, R5
+                command.startDate(), command.validUntil(), today);                  // R3-R5, R10, R11, R12
 
         if (repository.findActive(command.merchant(), command.grantee()).isPresent()) {
             throw new DuplicateActiveOptInException();                              // R1
