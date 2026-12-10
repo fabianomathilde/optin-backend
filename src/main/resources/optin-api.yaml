@@ -113,7 +113,11 @@ paths:
   /merchants/{merchant}:
     put:
       operationId: registerMerchant
-      summary: Add a merchant to the merchant list (R2). Idempotent; an existing merchant is left unchanged.
+      summary: Create a merchant. A new merchant is always ACTIVE.
+      description: >-
+        Adds the merchant to the merchant list. Being on the list is what makes a merchant ACTIVE (R2),
+        so every merchant created here is active and can grant opt-ins right away. Idempotent: calling
+        it again for an existing merchant changes nothing.
       parameters:
         - name: merchant
           in: path
@@ -122,7 +126,7 @@ paths:
             $ref: '#/components/schemas/Document'
       responses:
         '204':
-          description: Merchant is on the list (added now or already present)
+          description: Merchant is ACTIVE (created now or already present)
         '422':
           description: The merchant document is not a valid CNPJ format (14 digits)
           content:
