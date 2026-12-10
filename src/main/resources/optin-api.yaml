@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Optin API
-  version: 0.2.0
+  version: 0.3.0
   description: Receivables opt-in service. A merchant grants a financial institution (grantee) an opt-in to view its receivables schedule.
 servers:
   - url: /
@@ -30,7 +30,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '422':
-          description: Business rule violated (for example, validUntil is not after today)
+          description: Business rule violated (for example, validUntil is not after today, R11 grantee is not a valid CNPJ, or R12 merchant is not a valid CPF or CNPJ)
           content:
             application/json:
               schema:
@@ -45,7 +45,7 @@ paths:
           in: path
           required: true
           schema:
-            $ref: '#/components/schemas/Document'
+            $ref: '#/components/schemas/Cnpj'
         - $ref: '#/components/parameters/StatusFilter'
       responses:
         '200':
@@ -66,7 +66,7 @@ paths:
           in: path
           required: true
           schema:
-            $ref: '#/components/schemas/Document'
+            $ref: '#/components/schemas/MerchantDocument'
         - $ref: '#/components/parameters/StatusFilter'
       responses:
         '200':
@@ -123,12 +123,12 @@ paths:
           in: path
           required: true
           schema:
-            $ref: '#/components/schemas/Document'
+            $ref: '#/components/schemas/MerchantDocument'
       responses:
         '204':
           description: Merchant is ACTIVE (created now or already present)
         '422':
-          description: The merchant document is not a valid CNPJ format (14 digits)
+          description: The merchant document is not a valid CPF or CNPJ (R12; format and check digits)
           content:
             application/json:
               schema:
@@ -157,10 +157,24 @@ components:
         $ref: '#/components/schemas/OptInStatus'
 
   schemas:
-    Document:
+    Cnpj:
       type: string
-      description: CNPJ, 14 digits, no punctuation
-      pattern: '^[0-9]{14}$'
+      description: >-
+        CNPJ, 14 characters, no punctuation: 12 uppercase letters or digits followed by 2 numeric
+        check digits (alphanumeric format of the Receita Federal, July 2026; numeric CNPJs are a subset).
+        The service also checks the check digits (R11).
+      pattern: '^[0-9A-Z]{12}[0-9]{2}$'
+
+    Cpf:
+      type: string
+      description: CPF, 11 digits, no punctuation. The service also checks the check digits.
+      pattern: '^[0-9]{11}$'
+
+    MerchantDocument:
+      description: The merchant's document, a CPF or a CNPJ (R12).
+      oneOf:
+        - $ref: '#/components/schemas/Cpf'
+        - $ref: '#/components/schemas/Cnpj'
 
     OptInId:
       type: string
@@ -181,9 +195,9 @@ components:
       additionalProperties: false
       properties:
         merchant:
-          $ref: '#/components/schemas/Document'
+          $ref: '#/components/schemas/MerchantDocument'
         grantee:
-          $ref: '#/components/schemas/Document'
+          $ref: '#/components/schemas/Cnpj'
         frequency:
           $ref: '#/components/schemas/Frequency'
         startDate:
@@ -200,9 +214,9 @@ components:
         id:
           $ref: '#/components/schemas/OptInId'
         merchant:
-          $ref: '#/components/schemas/Document'
+          $ref: '#/components/schemas/MerchantDocument'
         grantee:
-          $ref: '#/components/schemas/Document'
+          $ref: '#/components/schemas/Cnpj'
         frequency:
           $ref: '#/components/schemas/Frequency'
         startDate:
